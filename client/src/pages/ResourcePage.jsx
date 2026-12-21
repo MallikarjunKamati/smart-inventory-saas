@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { api } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import { money, RESOURCES } from '../utils/constants'
+import { Problem, TableSkeleton, useLoad } from '../components/ui'
+function Editor({ fields, row, onClose, onSave }) {
+  const [options, setOptions] = useState({}), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  useLoad(async () => { for (const f of fields) if (typeof f.from === 'string') { const l = await api.list(f.from); setOptions((o) => ({ ...o, [f.key]: l.map((x) => x.name) })) } }, 'opts')
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true)
+    const values = Object.fromEntries(new FormData(e.target))
+    fields.forEach((f) => { if (['number', 'money'].includes(f.type)) values[f.key] = Number(values[f.key]) })
+    try { await onSave({ ...row, ...values }) } catch (err) { setMsg(err.response?.data?.message || err.message); setBusy(false) }
+  }
+  return (
+    <div className="fixed inset-0 z-10 grid place-items-center overflow-auto bg-ink/50 p-4" role="dialog" aria-modal="true">
+      <form onSubmit={submit} className="card w-full max-w-md space-y-3">
+        {fields.map((f) => <label key={f.key} className="block">{f.label}
+          {f.type === 'select'
+            ? <select key={(options[f.key] || []).length} name={f.key} className="input" defaultValue={row[f.key] || ''} required><option value="">Choose one</option>{(Array.isArray(f.from) ? f.from : options[f.key] || []).map((o) => <option key={o}>{o}</option>)}</select>
+            : <input name={f.key} className="input" type={f.type === 'money' ? 'number' : f.type} min={f.key === 'quantity' ? 1 : 0} step={f.type === 'money' ? '0.01' : undefined} defaultValue={row[f.key]} required={!['phone', 'email'].includes(f.key)} autoFocus={f === fields[0]} />}
+        </label>)}
+        {msg && <p role="alert" className="text-red-700">{msg}</p>}
+        <button className="btn" disabled={busy}>{busy ? 'Saving' : 'Save'}</button>
+        <button type="button" className="ml-3 underline" onClick={onClose}>Cancel</button>
+      </form>
+    </div>)
+}
+function printInvoice(r) {
+  const w = window.open('', '_blank'); if (!w) return
+  const pre = w.document.createElement('pre')
+  pre.textContent = `INVOICE #${r.id}\nDate: ${r.date}\nCustomer: ${r.customer}\n\n${r.product} x ${r.quantity}\nTotal: ${money(r.total)}`
+  w.document.body.append(pre); w.print()
+}
+export default function ResourcePage({ name }) {
+  const { title, fields, source = name, readOnly, appendOnly } = RESOURCES[name]
+  const { session } = useAuth()
+  const { data, loading, error, reload } = useLoad(() => api.list(source), name)
+  const [q, setQ] = useState(''), [editing, setEditing] = useState(null)
+  const rows = (data || []).filter((r) => fields.some((f) => String(r[f.key]).toLowerCase().includes(q.toLowerCase())))
+  const canEdit = !readOnly && !appendOnly, canDelete = canEdit && session.user.role !== 'Employee'
+  const remove = (r) => window.confirm(`Delete ${r.name}?`) && api.remove(source, r.id).then(reload).catch((e) => window.alert(e.message))
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-2xl font-bold">{title}</h1>
+        <input className="input !w-56" placeholder={`Search ${title.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} />
+        {!readOnly && <button className="btn" onClick={() => setEditing({})}>Add new</button>}
+      </div>
+      {loading ? <TableSkeleton /> : error ? <Problem error={error} retry={reload} /> : !rows.length ? <div className="card">{q ? 'No matches. Try another search.' : 'Nothing here yet.'}</div> :
+        <div className="card overflow-x-auto"><table className="w-full whitespace-nowrap text-left">
+          <thead><tr className="border-b">{fields.map((f) => <th key={f.key} className="p-2">{f.label}</th>)}<th /></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.id} className="border-b last:border-0">
+            {fields.map((f) => <td key={f.key} className={`p-2 ${f.key === 'stock' && r.stock <= r.reorder ? 'font-bold text-low' : ''}`}>{f.type === 'money' ? money(r[f.key]) : r[f.key]}{f.key === 'stock' && r.stock <= r.reorder && ' (low)'}</td>)}
+            <td className="space-x-3 p-2 text-right underline">
+              {canEdit && <button onClick={() => setEditing(r)}>Edit</button>}
+              {canDelete && <button onClick={() => remove(r)}>Delete</button>}
+              {name === 'invoices' && <button onClick={() => printInvoice(r)}>Print or save PDF</button>}</td></tr>)}</tbody>
+        </table></div>}
+      {editing && <Editor fields={fields} row={editing} onClose={() => setEditing(null)} onSave={async (row) => { await api.save(source, row); setEditing(null); reload() }} />}
+    </div>)
+}
