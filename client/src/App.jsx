@@ -2,8 +2,13 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { ACCESS, RESOURCES } from './utils/constants'
 import Layout from './components/layout/Layout'
+import Categories from './pages/Categories'
+import Analytics from './pages/Analytics'
+import ThemeToggle from './components/layout/ThemeToggle'
+import Settings from './pages/Settings'
 import Auth from './pages/Auth'
 import Dashboard from './pages/Dashboard'
+import Overview from './pages/Overview'
 import ResourcePage from './pages/ResourcePage'
 function Protected() {
   const { session } = useAuth(), page = useLocation().pathname.split('/')[1]
@@ -13,14 +18,18 @@ function Protected() {
 }
 export default function App() {
   return (
+    <>
+    <ThemeToggle />
     <Routes>
       {['login', 'register', 'forgot-password'].map((m) => <Route key={m} path={m} element={<Auth mode={m} />} />)}
       <Route element={<Protected />}>
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="analytics" element={<Dashboard analytics />} />
-        {Object.keys(RESOURCES).map((n) => <Route key={n} path={n} element={<ResourcePage key={n} name={n} />} />)}
-        <Route path="settings" element={<div className="card">Business settings will go here.</div>} />
+        <Route path="dashboard" element={<Overview />} />
+        <Route path="analytics" element={<Analytics />} />
+        <Route path="categories" element={<Categories />} />
+        {Object.keys(RESOURCES).filter((n) => n !== 'categories').map((n) => <Route key={n} path={n} element={<ResourcePage key={n} name={n} />} />)}
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
-    </Routes>)
+    </Routes>
+    </>)
 }

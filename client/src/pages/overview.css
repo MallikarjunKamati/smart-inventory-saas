@@ -1,0 +1,11 @@
+.pills { display: flex; padding: 4px; border-radius: 99px; background: #1c1c1f; }
+.pills button { padding: 4px 14px; border-radius: 99px; } .pills button[aria-pressed=true] { background: #fff; color: #000; }
+.bars { display: flex; gap: 8px; height: 250px; text-align: center; color: #a1a1aa; }
+.bars > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.track { flex: 1; display: flex; align-items: flex-end; }
+.fill { width: 100%; border-radius: 14px; border: 1px solid #333; background: repeating-linear-gradient(45deg, #1c1c1f 0 4px, #232326 4px 8px); }
+.fill.best { background: #7aa7f5; border-color: #7aa7f5; }
+.round { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #222; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; text-align: center; }
+.cal button { padding: 6px 0; border-radius: 10px; background: #1c1c1f; }
+.cal button.has { box-shadow: inset 0 -3px #7aa7f5; } .cal button[aria-pressed=true] { background: #5b82d6; }

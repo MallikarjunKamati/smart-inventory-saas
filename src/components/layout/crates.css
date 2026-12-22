@@ -1,0 +1,13 @@
+.scene { perspective: 900px; display: grid; place-items: center; height: 320px; }
+.stack { position: relative; width: 100px; height: 100px; transform-style: preserve-3d; animation: sway 12s ease-in-out infinite alternate; }
+.crate { position: absolute; inset: 0; transform-style: preserve-3d; }
+.face { position: absolute; inset: 0; background: #0f766e; border: 3px solid #5eead4; }
+.face::after { content: ''; position: absolute; left: 38%; width: 24%; top: 0; bottom: 0; background: #fbbf24; }
+.front { transform: translateZ(50px); }
+.back { transform: rotateY(180deg) translateZ(50px); }
+.right { transform: rotateY(90deg) translateZ(50px); filter: brightness(.75); }
+.left { transform: rotateY(-90deg) translateZ(50px); filter: brightness(.75); }
+.top { transform: rotateX(90deg) translateZ(50px); filter: brightness(1.2); }
+.bottom { transform: rotateX(-90deg) translateZ(50px); filter: brightness(.5); }
+@keyframes sway { from { transform: rotateX(-18deg) rotateY(-40deg); } to { transform: rotateX(-18deg) rotateY(40deg); } }
+@media (prefers-reduced-motion: reduce) { .stack { animation: none; transform: rotateX(-18deg) rotateY(-30deg); } }

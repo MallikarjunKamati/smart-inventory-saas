@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import StockControl, { ReorderEditor } from '../components/StockControl'
+import { printInvoice } from '../utils/printInvoice'
 import { money, RESOURCES } from '../utils/constants'
 import { Problem, TableSkeleton, useLoad } from '../components/ui'
-function Editor({ fields, row, onClose, onSave }) {
+export function Editor({ fields, row, onClose, onSave }) {
   const [options, setOptions] = useState({}), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
   useLoad(async () => { for (const f of fields) if (typeof f.from === 'string') { const l = await api.list(f.from); setOptions((o) => ({ ...o, [f.key]: l.map((x) => x.name) })) } }, 'opts')
   const submit = async (e) => {
@@ -26,12 +28,6 @@ function Editor({ fields, row, onClose, onSave }) {
       </form>
     </div>)
 }
-function printInvoice(r) {
-  const w = window.open('', '_blank'); if (!w) return
-  const pre = w.document.createElement('pre')
-  pre.textContent = `INVOICE #${r.id}\nDate: ${r.date}\nCustomer: ${r.customer}\n\n${r.product} x ${r.quantity}\nTotal: ${money(r.total)}`
-  w.document.body.append(pre); w.print()
-}
 export default function ResourcePage({ name }) {
   const { title, fields, source = name, readOnly, appendOnly } = RESOURCES[name]
   const { session } = useAuth()
@@ -51,11 +47,12 @@ export default function ResourcePage({ name }) {
         <div className="card overflow-x-auto"><table className="w-full whitespace-nowrap text-left">
           <thead><tr className="border-b">{fields.map((f) => <th key={f.key} className="p-2">{f.label}</th>)}<th /></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.id} className="border-b last:border-0">
-            {fields.map((f) => <td key={f.key} className={`p-2 ${f.key === 'stock' && r.stock <= r.reorder ? 'font-bold text-low' : ''}`}>{f.type === 'money' ? money(r[f.key]) : r[f.key]}{f.key === 'stock' && r.stock <= r.reorder && ' (low)'}</td>)}
+            {fields.map((f) => <td key={f.key} data-label={f.label} className={`p-2 ${f.key === 'stock' && r.stock <= r.reorder ? 'font-bold text-low' : ''}`}>{f.type === 'money' ? money(r[f.key]) : r[f.key]}{f.key === 'stock' && r.stock <= r.reorder && ' (low)'}</td>)}
             <td className="space-x-3 p-2 text-right underline">
               {canEdit && <button onClick={() => setEditing(r)}>Edit</button>}
               {canDelete && <button onClick={() => remove(r)}>Delete</button>}
-              {name === 'invoices' && <button onClick={() => printInvoice(r)}>Print or save PDF</button>}</td></tr>)}</tbody>
+              {name === 'stock' && <div className="flex flex-wrap items-center justify-end gap-3"><StockControl item={r} onDone={reload} /><ReorderEditor item={r} onDone={reload} /></div>}
+              {name === 'invoices' && <button onClick={() => printInvoice(r, session.businesses.find((b) => b.id === session.business).name)}>Print or save PDF</button>}</td></tr>)}</tbody>
         </table></div>}
       {editing && <Editor fields={fields} row={editing} onClose={() => setEditing(null)} onSave={async (row) => { await api.save(source, row); setEditing(null); reload() }} />}
     </div>)
