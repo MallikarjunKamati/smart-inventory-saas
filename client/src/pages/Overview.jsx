@@ -37,7 +37,8 @@ export default function Overview() {
       <section className="card lg:col-span-2">
         <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl">Revenue</h2>
           <div className="pills">{['Weekly', 'Monthly'].map((p) => <button key={p} aria-pressed={p === period} onClick={() => setPeriod(p)}>{p}</button>)}</div></div>
-        <p className="my-3 text-4xl">{money(sum(bars))}</p>
+        <p className="mt-3 text-4xl">{money(bars.reduce((a, b) => a + b.value, 0))}</p>
+        <p className="mb-3 text-slate-400">{period === 'Monthly' ? 'Last 12 months' : 'Last 7 days'}</p>
         <div className="bars">{bars.map((b) => <div key={b.key} title={`${b.label}: ${money(b.value)}`}>
           <div className="track"><div className={b.value === max ? 'fill best' : 'fill'} style={{ height: `${Math.max((b.value / max) * 100, 4)}%` }} /></div><small>{b.label}</small></div>)}</div>
       </section>

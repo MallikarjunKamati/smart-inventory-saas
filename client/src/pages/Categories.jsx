@@ -47,7 +47,7 @@ export default function Categories() {
   if (error) return <Problem error={error} retry={reload} />
   const [cats, products] = data
   const items = products.filter((p) => (cat === 'All' || p.category === cat) && p.name.toLowerCase().includes(q.toLowerCase()))
-  const remove = (p) => window.confirm(`Delete ${p.name}?`) && api.remove('products', p.id).then(reload).catch((e) => window.alert(e.message))
+  const remove = (p) => window.confirm(`Delete ${p.name}?`) && api.remove('products', p.id).then(reload).catch((e) => window.alert(e.response?.data?.message || e.message))
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">

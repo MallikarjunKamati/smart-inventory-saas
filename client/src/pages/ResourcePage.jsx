@@ -35,7 +35,7 @@ export default function ResourcePage({ name }) {
   const [q, setQ] = useState(''), [editing, setEditing] = useState(null)
   const rows = (data || []).filter((r) => fields.some((f) => String(r[f.key]).toLowerCase().includes(q.toLowerCase())))
   const canEdit = !readOnly && !appendOnly, canDelete = canEdit && session.user.role !== 'Employee'
-  const remove = (r) => window.confirm(`Delete ${r.name}?`) && api.remove(source, r.id).then(reload).catch((e) => window.alert(e.message))
+  const remove = (r) => window.confirm(`Delete ${r.name}?`) && api.remove(source, r.id).then(reload).catch((e) => window.alert(e.response?.data?.message || e.message))
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
