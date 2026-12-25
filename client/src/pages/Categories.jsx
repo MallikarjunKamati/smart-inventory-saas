@@ -2,25 +2,9 @@ import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { money, RESOURCES } from '../utils/constants'
 import { Problem, Skeleton, useLoad } from '../components/ui'
+import Photo from '../components/Photo'
 import ResourcePage, { Editor } from './ResourcePage'
 
-// Openverse search limited to CC0 and public domain images; results are cached in the browser
-function Photo({ item }) {
-  const key = `photo:${item.name}`
-  const [src, setSrc] = useState(() => item.image || localStorage.getItem(key))
-  useEffect(() => {
-    if (src !== null) return
-    const q = encodeURIComponent(item.query || item.name)
-    fetch(`https://api.openverse.org/v1/images/?q=${q}&license=cc0,pdm&page_size=1`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => { const url = d.results[0]?.thumbnail || ''; if (url) localStorage.setItem(key, url); setSrc(url) })
-      .catch(() => setSrc(''))
-  }, [])
-  const box = 'h-24 w-24 shrink-0 rounded-xl'
-  if (src === null) return <Skeleton className={box} />
-  if (!src) return <div className={`${box} grid place-items-center bg-zinc-800 text-3xl`} aria-hidden="true">{item.name[0]}</div>
-  return <img className={`${box} object-cover`} src={src} alt={item.name} loading="lazy" onError={() => { localStorage.removeItem(key); setSrc('') }} />
-}
 function Price({ item, onDone }) {
   const [editing, setEditing] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const done = () => { setEditing(false); setMsg('') }
@@ -55,7 +39,7 @@ export default function Categories() {
         <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => setAdding(true)}>Add product</button>
         <button className="btn" aria-expanded={manage} onClick={() => { if (manage) reload(); setManage(!manage) }}>{manage ? 'Done' : 'Manage categories'}</button></div>
       </div>
-      {adding && <Editor fields={RESOURCES.products.fields} row={{ category: cat === 'All' ? '' : cat }} onClose={() => setAdding(false)} onSave={async (row) => { await api.save('products', row); setAdding(false); reload() }} />}
+      {adding && <Editor fields={RESOURCES.products.fields} row={{ category: cat === 'All' ? '' : cat }} onClose={() => setAdding(false)} onSave={async (row) => { if (products.some((x) => x.id !== row.id && x.name.trim().toLowerCase() === row.name.trim().toLowerCase())) throw new Error('That name already exists.'); await api.save('products', row); setAdding(false); reload() }} />}
       {manage && <ResourcePage name="categories" />}
       <input className="input" placeholder="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex gap-2 overflow-x-auto">{['All', ...cats.map((c) => c.name)].map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`whitespace-nowrap rounded-full px-4 py-1.5 ${c === cat ? 'bg-white text-black' : 'bg-zinc-900'}`}>{c}</button>)}</div>

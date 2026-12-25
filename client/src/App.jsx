@@ -6,6 +6,7 @@ import Categories from './pages/Categories'
 import Analytics from './pages/Analytics'
 import ThemeToggle from './components/layout/ThemeToggle'
 import Settings from './pages/Settings'
+import Sales from './pages/Sales'
 import Auth from './pages/Auth'
 import Dashboard from './pages/Dashboard'
 import Overview from './pages/Overview'
@@ -26,7 +27,8 @@ export default function App() {
         <Route path="dashboard" element={<Overview />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="categories" element={<Categories />} />
-        {Object.keys(RESOURCES).filter((n) => n !== 'categories').map((n) => <Route key={n} path={n} element={<ResourcePage key={n} name={n} />} />)}
+        <Route path="sales" element={<Sales />} />
+        {Object.keys(RESOURCES).filter((n) => !['categories', 'sales', 'customers'].includes(n)).map((n) => <Route key={n} path={n} element={<ResourcePage key={n} name={n} />} />)}
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
