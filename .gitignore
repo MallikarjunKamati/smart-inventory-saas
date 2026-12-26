@@ -1,31 +1,5 @@
-
-# Dependencies
-node_modules/
-client/node_modules/
-server/node_modules/
-
-# Environment variables
+node_modules
 .env
-.env.*
-!.env.example
-client/.env
-server/.env
-
-# Build files
-dist/
-build/
-
-# Logs
-*.log
-npm-debug.log*
-
-# IDE
-.vscode/
-.idea/
-
-# OS files
+.env.local
+dist
 .DS_Store
-Thumbs.db
-
-# Coverage
-coverage/
