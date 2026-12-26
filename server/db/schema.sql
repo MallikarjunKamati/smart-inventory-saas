@@ -87,6 +87,6 @@ do $$ declare t text; begin
   for t in select tablename from pg_tables where schemaname = 'public' loop
     execute format('alter table public.%I enable row level security', t);
   end loop; end $$;
-create unique index if not exists products_name_key on products (business_id, lower(name));
+create unique index if not exists products_category_name_key on products (business_id, coalesce(category_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name));
 create unique index if not exists customers_name_key on customers (business_id, lower(name));
 create unique index if not exists suppliers_name_key on suppliers (business_id, lower(name));

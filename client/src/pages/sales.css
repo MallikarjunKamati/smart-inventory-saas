@@ -1,3 +1,7 @@
-.tile { display: block; width: 100%; text-align: left; transition: transform .2s ease, opacity .2s ease; }
+.tile { position: relative; display: block; width: 100%; text-align: left; transition: transform .2s ease, opacity .2s ease; }
 .tile:not(:disabled):hover { transform: translateY(-2px); }
 .tile:disabled { opacity: .45; cursor: not-allowed; }
+.tile .badge { position: absolute; top: 8px; right: 8px; min-width: 28px; padding: 2px 8px; border-radius: 99px; background: #0f766e; color: #fff; font-weight: 700; text-align: center; }
+.basket-bar { position: fixed; z-index: 10; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 8px 30px #0006; animation: rise-bar .25s ease-out; }
+@media (min-width: 768px) { .basket-bar { left: 248px; right: 24px; } }
+@keyframes rise-bar { from { opacity: 0; transform: translateY(12px); } }

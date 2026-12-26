@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../services/api'
+import { lineItems } from '../utils/sales'
 import { money } from '../utils/constants'
 import { Problem, Skeleton, useLoad } from '../components/ui'
 const COLORS = ['#5b45f5', '#f4bf4f', '#c4bdfb', '#34d399']
@@ -18,7 +19,7 @@ export default function Analytics() {
     const rows = sales.filter((s) => s.date.startsWith(key))
     return { name: d.toLocaleString('en', { month: 'short' }), value: total(rows), units: total(rows, 'quantity') }
   })
-  const shown = sales.map((s) => ({ ...s, category: products.find((p) => p.name === s.product)?.category || 'Other' }))
+  const shown = lineItems(sales).map((s) => ({ ...s, category: s.category || products.find((p) => p.name === s.product)?.category || 'Other' }))
   const cats = group(shown, 'category')
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -32,6 +33,6 @@ export default function Analytics() {
         <ResponsiveContainer height={200}><PieChart><Pie data={cats} dataKey="value" startAngle={180} endAngle={0} cy="90%" innerRadius={90} outerRadius={150} paddingAngle={2} cornerRadius={6} stroke="none">{cats.map((c, i) => <Cell key={c.name} fill={COLORS[i % 4]} />)}</Pie><Tooltip formatter={money} /></PieChart></ResponsiveContainer>
         <p className="mt-2 flex flex-wrap justify-center gap-4">{cats.map((c, i) => <span key={c.name}><span style={{ color: COLORS[i % 4] }}>■ </span>{c.name}</span>)}</p></section>
       <section className="card"><h2 className="mb-2 text-xl font-bold">Top products</h2>
-        {group(sales, 'product').slice(0, 4).map((p, i) => <div key={p.name} className="flex items-center gap-3 py-2"><span className="grid h-11 w-11 place-items-center rounded-full font-bold text-black" style={{ background: COLORS[(i % 3) + 1] }}>{p.name[0]}</span><span className="mr-auto">{p.name}</span><b>{money(p.value)}</b></div>)}</section>
+        {group(lineItems(sales), 'product').slice(0, 4).map((p, i) => <div key={p.name} className="flex items-center gap-3 py-2"><span className="grid h-11 w-11 place-items-center rounded-full font-bold text-black" style={{ background: COLORS[(i % 3) + 1] }}>{p.name[0]}</span><span className="mr-auto">{p.name}</span><b>{money(p.value)}</b></div>)}</section>
     </div>)
 }

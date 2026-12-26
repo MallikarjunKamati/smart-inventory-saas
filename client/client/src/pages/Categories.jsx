@@ -2,26 +2,10 @@ import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { money, RESOURCES } from '../utils/constants'
 import { Problem, Skeleton, useLoad } from '../components/ui'
+import PhotoControl from '../components/PhotoControl'
+import Photo from '../components/Photo'
 import ResourcePage, { Editor } from './ResourcePage'
 
-// Openverse search limited to CC0 and public domain images; results are cached in the browser
-function Photo({ item }) {
-  const key = `photo:${item.name}`
-  const [src, setSrc] = useState(() => localStorage.getItem(key))
-  const shown = item.image || src
-  useEffect(() => {
-    if (item.image || src !== null) return
-    const q = encodeURIComponent(item.query || item.name)
-    fetch(`https://api.openverse.org/v1/images/?q=${q}&license=cc0,pdm&page_size=1`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => { const url = d.results[0]?.thumbnail || ''; if (url) localStorage.setItem(key, url); setSrc(url) })
-      .catch(() => setSrc(''))
-  }, [item.image])
-  const box = 'h-24 w-24 shrink-0 rounded-xl'
-  if (shown === null) return <Skeleton className={box} />
-  if (!shown) return <div className={`${box} grid place-items-center bg-zinc-800 text-3xl`} aria-hidden="true">{item.name[0]}</div>
-  return <img className={`${box} object-cover`} src={shown} alt={item.name} loading="lazy" onError={() => { localStorage.removeItem(key); setSrc('') }} />
-}
 function Price({ item, onDone }) {
   const [editing, setEditing] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const done = () => { setEditing(false); setMsg('') }
@@ -56,14 +40,15 @@ export default function Categories() {
         <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => setAdding(true)}>Add product</button>
         <button className="btn" aria-expanded={manage} onClick={() => { if (manage) reload(); setManage(!manage) }}>{manage ? 'Done' : 'Manage categories'}</button></div>
       </div>
-      {adding && <Editor fields={RESOURCES.products.fields} row={{ category: cat === 'All' ? '' : cat }} onClose={() => setAdding(false)} onSave={async (row) => { if (products.some((x) => x.id !== row.id && x.name.trim().toLowerCase() === row.name.trim().toLowerCase())) throw new Error('That name already exists.'); await api.save('products', row); setAdding(false); reload() }} />}
+      {adding && <Editor fields={RESOURCES.products.fields} row={{ category: cat === 'All' ? '' : cat }} onClose={() => setAdding(false)} onSave={async (row) => { if (products.some((x) => x.id !== row.id && x.name.trim().toLowerCase() === row.name.trim().toLowerCase() && (x.category || '') === (row.category || ''))) throw new Error('That product already exists in this category.'); await api.save('products', row); setAdding(false); reload() }} />}
       {manage && <ResourcePage name="categories" />}
       <input className="input" placeholder="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex gap-2 overflow-x-auto">{['All', ...cats.map((c) => c.name)].map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)} className={`whitespace-nowrap rounded-full px-4 py-1.5 ${c === cat ? 'bg-white text-black' : 'bg-zinc-900'}`}>{c}</button>)}</div>
       {items.map((p) => <article key={p.id} className="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-black p-3">
         <Photo item={p} />
         <div className="min-w-0 flex-1"><h2 className="font-bold">{p.name}</h2><p className="text-zinc-400">{p.category}</p>
-          <p className={p.stock <= p.reorder ? 'text-orange-400' : 'text-zinc-400'}>{p.stock} in stock{p.stock <= p.reorder && ' (low)'}</p></div>
+          <p className={p.stock <= p.reorder ? 'text-orange-400' : 'text-zinc-400'}>{p.stock} in stock{p.stock <= p.reorder && ' (low)'}</p>
+          <PhotoControl item={p} onDone={reload} /></div>
         <span className="flex flex-wrap items-center gap-2"><Price item={p} onDone={reload} /><button className="round" aria-label={`Delete ${p.name}`} onClick={() => remove(p)}>🗑</button></span>
       </article>)}
       {!items.length && <p className="card">No items found.</p>}

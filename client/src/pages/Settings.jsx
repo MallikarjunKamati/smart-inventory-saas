@@ -2,15 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { Problem, Skeleton, useLoad } from '../components/ui'
+import { shrink } from '../utils/image'
 
-// Shrinks the chosen picture so it stays small enough to store
-async function shrink(file, max, type) {
-  const bmp = await createImageBitmap(file)
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) })
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
-  return c.toDataURL(type, 0.8)
-}
 export default function Settings() {
   const { session, save } = useAuth()
   const { data, loading, error, reload } = useLoad(api.getShop, 's')

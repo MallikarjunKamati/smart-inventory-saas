@@ -6,7 +6,7 @@ import { HttpError } from '../middleware/error.js'
 
 const ANY = ['Admin', 'Manager', 'Employee'], MANAGERS = ['Admin', 'Manager']
 const idOf = (req) => z.string().uuid('Invalid id').parse(req.params.id)
-const duplicate = (e, what = 'name') => { if (e.code === '23505') throw new HttpError(409, `That ${what} already exists.`); throw e }
+const duplicate = (e, message = 'That name already exists.') => { if (e.code === '23505') throw new HttpError(409, message); throw e }
 
 // Categories, customers and suppliers share the same simple shape
 function simple(table, fields, writeRoles) {
@@ -71,7 +71,7 @@ products.post('/', requireRole(...ANY), async (req, res) => {
       return (await db.query(PRODUCT + ' and p.id = $2', [req.business.id, p.id])).rows[0]
     })
     res.status(201).json(row)
-  } catch (e) { duplicate(e) }
+  } catch (e) { duplicate(e, 'That product already exists in this category.') }
 })
 products.put('/:id', requireRole(...ANY), async (req, res) => {
   const b = productBody.parse(req.body), id = idOf(req)
@@ -85,7 +85,7 @@ products.put('/:id', requireRole(...ANY), async (req, res) => {
       return (await db.query(PRODUCT + ' and p.id = $2', [req.business.id, id])).rows[0]
     })
     res.json(row)
-  } catch (e) { duplicate(e) }
+  } catch (e) { duplicate(e, 'That product already exists in this category.') }
 })
 products.delete('/:id', requireRole(...MANAGERS), async (req, res) => {
   try {

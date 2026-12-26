@@ -15,10 +15,12 @@ export async function printInvoice(r, fallbackName) {
     add('h2', `Invoice #${r.invoice_no ?? r.id}`)
     add('p', `Date: ${r.date}`); add('p', `Customer: ${r.customer}`)
     const table = add('table', '', 'width:100%;border-collapse:collapse;margin-top:16px')
-    for (const [i, cells] of [['Item', 'Quantity', 'Total'], [r.product, r.quantity, money(r.total)]].entries()) {
+    const lines = r.items?.length ? r.items : [{ product: r.product, quantity: r.quantity, price: r.total / r.quantity }]
+    const rows = [['Item', 'Quantity', 'Price', 'Amount'], ...lines.map((l) => [l.product, l.quantity, money(l.price), money(l.price * l.quantity)]), ['', '', 'Total', money(r.total)]]
+    rows.forEach((cells, i) => {
       const tr = add('tr', '', '', table)
-      cells.forEach((c) => add(i ? 'td' : 'th', c, 'border-bottom:1px solid #ccc;padding:8px;text-align:left', tr))
-    }
+      cells.forEach((c) => add(i === 0 || i === rows.length - 1 ? 'th' : 'td', c, 'border-bottom:1px solid #ccc;padding:8px;text-align:left', tr))
+    })
     w.print()
   } catch { w.close(); window.alert('Could not create the invoice. Please try again.') }
 }

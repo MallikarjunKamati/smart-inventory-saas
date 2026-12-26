@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { api } from '../services/api'
+import { lineItems } from '../utils/sales'
 import { money } from '../utils/constants'
 import { Problem, Skeleton, useLoad } from '../components/ui'
 import './overview.css'
@@ -29,7 +30,7 @@ export default function Overview() {
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const picked = sales.filter((s) => s.date.startsWith(day || prefix))
   const move = (n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }
-  const cats = Object.entries(sales.reduce((a, s) => { const c = products.find((p) => p.name === s.product)?.category || 'Other'; a[c] = (a[c] || 0) + s.total; return a }, {})).map(([name, value]) => ({ name, value }))
+  const cats = Object.entries(lineItems(sales).reduce((a, s) => { const c = s.category || products.find((p) => p.name === s.product)?.category || 'Other'; a[c] = (a[c] || 0) + s.total; return a }, {})).map(([name, value]) => ({ name, value }))
   const low = products.filter((p) => p.stock <= p.reorder)
   return (
     <div className="grid gap-4 lg:grid-cols-3">

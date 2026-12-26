@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Skeleton } from './ui'
 // Openverse search limited to CC0 and public domain images; results are cached in the browser
+// Set to true to show a public-domain web photo for products that have none of their own
+const AUTO_WEB_PHOTOS = false
 export default function Photo({ item, className }) {
   const key = `photo:${item.name}`
-  const [src, setSrc] = useState(() => localStorage.getItem(key))
+  const [src, setSrc] = useState(() => (AUTO_WEB_PHOTOS ? localStorage.getItem(key) : ''))
   const shown = item.image || src
   useEffect(() => {
     if (item.image || src !== null) return

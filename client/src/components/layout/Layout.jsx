@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { api } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
-import { ACCESS } from '../../utils/constants'
+import { ACCESS, LABELS } from '../../utils/constants'
 export default function Layout() {
   const { session, save } = useAuth()
   const [open, setOpen] = useState(false)
@@ -23,7 +23,7 @@ export default function Layout() {
         <div className="flex justify-between text-lg font-bold">Smart Inventory
           <button className="text-sm md:hidden" onClick={() => setOpen(!open)} aria-expanded={open}>Menu</button></div>
         <nav className={`${open ? 'block' : 'hidden'} mt-4 md:block`}>
-          {ACCESS[session.user.role].map((p) => <NavLink key={p} to={`/${p}`} onClick={() => setOpen(false)} className={({ isActive }) => `block rounded-md px-3 py-2 capitalize ${isActive ? 'bg-brand' : 'hover:bg-white/10'}`}>{p}</NavLink>)}
+          {ACCESS[session.user.role].map((p) => <NavLink key={p} to={`/${p}`} onClick={() => setOpen(false)} className={({ isActive }) => `block rounded-md px-3 py-2 capitalize ${isActive ? 'bg-brand' : 'hover:bg-white/10'}`}>{LABELS[p] || p}</NavLink>)}
         </nav>
       </aside>
       <div className="min-w-0 flex-1">

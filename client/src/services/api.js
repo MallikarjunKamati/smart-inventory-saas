@@ -58,10 +58,21 @@ export const api = {
   list: (n) => LIVE ? http.get(`/${n}`).then((r) => r.data) : wait(db()[n]),
   save: (n, row) => {
     if (LIVE) return (row.id ? http.put(`/${n}/${row.id}`, row) : http.post(`/${n}`, row)).then((r) => r.data)
+    if (n === 'sales' && row.items) {
+      const d = db(), lines = row.items.map((i) => ({ ...i, p: d.products.find((x) => x.id === i.product) }))
+      const bad = lines.find((l) => !l.p || l.quantity > l.p.stock)
+      if (bad) return Promise.reject(new Error(bad.p ? `Only ${bad.p.stock} of ${bad.p.name} in stock.` : 'Choose a product from the list.'))
+      lines.forEach((l) => { l.p.stock -= l.quantity })
+      const items = lines.map((l) => ({ product: l.p.name, category: l.p.category, quantity: l.quantity, price: l.price }))
+      d.sales.push({ id: Date.now(), customer: row.customer, date: row.date, total: items.reduce((a, i) => a + i.price * i.quantity, 0), invoice_no: d.sales.length + 1, items,
+        product: items.map((i) => (i.quantity > 1 ? `${i.product} × ${i.quantity}` : i.product)).join(', '), quantity: items.reduce((a, i) => a + i.quantity, 0) })
+      return wait(row)
+    }
     const list = db()[n]
     if (row.id) list[list.findIndex((x) => x.id === row.id)] = row
     else {
-      const p = db().products.find((x) => x.name === row.product)
+      const p = db().products.find((x) => x.id === row.product || x.name === row.product)
+      if (p && row.product !== p.name && (n === 'sales' || n === 'purchases')) row = { ...row, product: p.name }
       if (p && n === 'sales' && row.quantity > p.stock) return Promise.reject(new Error(`Only ${p.stock} in stock.`))
       if (p) p.stock += n === 'sales' ? -row.quantity : row.quantity
       list.push({ ...row, id: Date.now() })

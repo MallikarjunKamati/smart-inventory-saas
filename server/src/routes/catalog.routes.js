@@ -6,7 +6,7 @@ import { HttpError } from '../middleware/error.js'
 
 const ANY = ['Admin', 'Manager', 'Employee'], MANAGERS = ['Admin', 'Manager']
 const idOf = (req) => z.string().uuid('Invalid id').parse(req.params.id)
-const duplicate = (e, what = 'name') => { if (e.code === '23505') throw new HttpError(409, `That ${what} already exists.`); throw e }
+const duplicate = (e, message = 'That name already exists.') => { if (e.code === '23505') throw new HttpError(409, message); throw e }
 
 // Categories, customers and suppliers share the same simple shape
 function simple(table, fields, writeRoles) {
@@ -41,10 +41,11 @@ export const suppliers = simple('suppliers', ['name', 'phone', 'email'], MANAGER
 
 // Products: every stock change is also written to the stock_movements ledger
 export const products = Router()
-const PRODUCT = `select p.id, p.name, coalesce(c.name, '') as category, p.price::float8 as price, p.stock, p.reorder
+const PRODUCT = `select p.id, p.name, coalesce(c.name, '') as category, p.price::float8 as price, p.stock, p.reorder, coalesce(p.image_url, '') as image
   from products p left join categories c on c.id = p.category_id where p.business_id = $1`
 const productBody = z.object({ name: z.string().trim().min(1).max(120), category: z.string().trim().max(120).default(''),
-  price: z.coerce.number().min(0).max(1e9), stock: z.coerce.number().int().min(0).max(1e9), reorder: z.coerce.number().int().min(0).max(1e9) })
+  price: z.coerce.number().min(0).max(1e9), stock: z.coerce.number().int().min(0).max(1e9), reorder: z.coerce.number().int().min(0).max(1e9),
+  image: z.string().max(150_000).regex(/^(data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)?$/, 'Use a PNG, JPG or WebP picture').default('') })
 async function categoryId(db, businessId, name) {
   if (!name) return null
   const { rows: [c] } = await db.query('select id from categories where business_id = $1 and lower(name) = lower($2)', [businessId, name])
@@ -64,13 +65,13 @@ products.post('/', requireRole(...ANY), async (req, res) => {
   const b = productBody.parse(req.body)
   try {
     const row = await inTransaction(async (db) => {
-      const { rows: [p] } = await db.query('insert into products (business_id, category_id, name, price, stock, reorder) values ($1, $2, $3, $4, $5, $6) returning id',
-        [req.business.id, await categoryId(db, req.business.id, b.category), b.name, b.price, b.stock, b.reorder])
+      const { rows: [p] } = await db.query(`insert into products (business_id, category_id, name, price, stock, reorder, image_url) values ($1, $2, $3, $4, $5, $6, nullif($7, '')) returning id`,
+        [req.business.id, await categoryId(db, req.business.id, b.category), b.name, b.price, b.stock, b.reorder, b.image])
       await moveStock(db, req, p.id, b.stock)
       return (await db.query(PRODUCT + ' and p.id = $2', [req.business.id, p.id])).rows[0]
     })
     res.status(201).json(row)
-  } catch (e) { duplicate(e) }
+  } catch (e) { duplicate(e, 'That product already exists in this category.') }
 })
 products.put('/:id', requireRole(...ANY), async (req, res) => {
   const b = productBody.parse(req.body), id = idOf(req)
@@ -78,13 +79,13 @@ products.put('/:id', requireRole(...ANY), async (req, res) => {
     const row = await inTransaction(async (db) => {
       const { rows: [old] } = await db.query('select stock from products where id = $1 and business_id = $2 for update', [id, req.business.id])
       if (!old) throw new HttpError(404, 'Not found.')
-      await db.query('update products set category_id = $3, name = $4, price = $5, stock = $6, reorder = $7 where id = $1 and business_id = $2',
-        [id, req.business.id, await categoryId(db, req.business.id, b.category), b.name, b.price, b.stock, b.reorder])
+      await db.query(`update products set category_id = $3, name = $4, price = $5, stock = $6, reorder = $7, image_url = nullif($8, '') where id = $1 and business_id = $2`,
+        [id, req.business.id, await categoryId(db, req.business.id, b.category), b.name, b.price, b.stock, b.reorder, b.image])
       await moveStock(db, req, id, b.stock - old.stock)
       return (await db.query(PRODUCT + ' and p.id = $2', [req.business.id, id])).rows[0]
     })
     res.json(row)
-  } catch (e) { duplicate(e) }
+  } catch (e) { duplicate(e, 'That product already exists in this category.') }
 })
 products.delete('/:id', requireRole(...MANAGERS), async (req, res) => {
   try {

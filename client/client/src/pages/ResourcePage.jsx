@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import PhotoControl from '../components/PhotoControl'
 import StockControl, { ReorderEditor } from '../components/StockControl'
 import { shrink } from '../utils/image'
 import { printInvoice } from '../utils/printInvoice'
@@ -8,7 +9,7 @@ import { money, RESOURCES } from '../utils/constants'
 import { Problem, TableSkeleton, useLoad } from '../components/ui'
 export function Editor({ fields, row, onClose, onSave }) {
   const [options, setOptions] = useState({}), [pics, setPics] = useState(() => Object.fromEntries(fields.filter((f) => f.type === 'image').map((f) => [f.key, row[f.key] || '']))), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
-  useLoad(async () => { for (const f of fields) if (typeof f.from === 'string') { const l = await api.list(f.from); setOptions((o) => ({ ...o, [f.key]: l.map((x) => x.name) })) } }, 'opts')
+  useLoad(async () => { for (const f of fields) if (typeof f.from === 'string') { const l = await api.list(f.from); setOptions((o) => ({ ...o, [f.key]: l.map((x) => (f.from === 'products' ? { value: x.id, label: x.category ? `${x.name} (${x.category})` : x.name } : { value: x.name, label: x.name })) })) } }, 'opts')
   const submit = async (e) => {
     e.preventDefault(); setBusy(true)
     const values = Object.fromEntries(new FormData(e.target))
@@ -25,7 +26,7 @@ export function Editor({ fields, row, onClose, onSave }) {
           {pics[f.key] && <button type="button" className="underline" onClick={() => setPics((p) => ({ ...p, [f.key]: '' }))}>Remove photo</button>}</div>
           : <label key={f.key} className="block">{f.label}
           {f.type === 'select'
-            ? <select key={(options[f.key] || []).length} name={f.key} className="input" defaultValue={row[f.key] || ''} required><option value="">Choose one</option>{(Array.isArray(f.from) ? f.from : options[f.key] || []).map((o) => <option key={o}>{o}</option>)}</select>
+            ? <select key={(options[f.key] || []).length} name={f.key} className="input" defaultValue={row[f.key] || ''} required><option value="">Choose one</option>{(Array.isArray(f.from) ? f.from : options[f.key] || []).map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>)}</select>
             : <input name={f.key} className="input" type={f.type === 'money' ? 'number' : f.type} min={f.key === 'quantity' ? 1 : 0} step={f.type === 'money' ? '0.01' : undefined} defaultValue={row[f.key]} required={!['phone', 'email'].includes(f.key)} autoFocus={f === fields[0]} />}
         </label>)}
         {msg && <p role="alert" className="text-red-700">{msg}</p>}
@@ -58,9 +59,10 @@ export default function ResourcePage({ name }) {
             <td className="space-x-3 p-2 text-right underline">
               {canEdit && <button onClick={() => setEditing(r)}>Edit</button>}
               {canDelete && <button onClick={() => remove(r)}>Delete</button>}
+              {name === 'products' && <PhotoControl item={r} onDone={reload} />}
               {name === 'stock' && <div className="flex flex-wrap items-center justify-end gap-3"><StockControl item={r} onDone={reload} /><ReorderEditor item={r} onDone={reload} /></div>}
               {name === 'invoices' && <button onClick={() => printInvoice(r, session.businesses.find((b) => b.id === session.business).name)}>Print or save PDF</button>}</td></tr>)}</tbody>
         </table></div>}
-      {editing && <Editor fields={fields} row={editing} onClose={() => setEditing(null)} onSave={async (row) => { if (UNIQUE.includes(name) && (data || []).some((r) => r.id !== row.id && r.name.trim().toLowerCase() === row.name.trim().toLowerCase())) throw new Error('That name already exists.'); await api.save(source, row); setEditing(null); reload() }} />}
+      {editing && <Editor fields={fields} row={editing} onClose={() => setEditing(null)} onSave={async (row) => { if (UNIQUE.includes(name) && (data || []).some((r) => r.id !== row.id && r.name.trim().toLowerCase() === row.name.trim().toLowerCase() && (name !== 'products' || (r.category || '') === (row.category || '')))) throw new Error(name === 'products' ? 'That product already exists in this category.' : 'That name already exists.'); await api.save(source, row); setEditing(null); reload() }} />}
     </div>)
 }
